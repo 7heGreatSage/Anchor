@@ -1,15 +1,9 @@
 package com.smoothview.mixin;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.RespawnAnchorBlock;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.GameOptions;
-import net.minecraft.client.world.ClientWorld;
 import net.minecraft.item.Items;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
 import org.jetbrains.annotations.Nullable;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
@@ -31,14 +25,6 @@ public abstract class MinecraftClientMixin {
     public ClientPlayerEntity player;
 
     @Shadow
-    @Nullable
-    public ClientWorld world;
-
-    @Shadow
-    @Nullable
-    public HitResult crosshairTarget;
-
-    @Shadow
     @Final
     public GameOptions options;
 
@@ -47,10 +33,7 @@ public abstract class MinecraftClientMixin {
 
     @Inject(method = "doItemUse", at = @At("HEAD"))
     private void smoothview$onUse(CallbackInfo ci) {
-        if (this.player != null
-                && this.player.getMainHandStack().isOf(Items.RESPAWN_ANCHOR)
-                && this.crosshairTarget instanceof BlockHitResult blockHit
-                && blockHit.getType() == HitResult.Type.BLOCK) {
+        if (this.player != null && this.player.getMainHandStack().isOf(Items.ENDER_PEARL)) {
             this.smoothview$pendingState = true;
         }
     }
@@ -70,23 +53,16 @@ public abstract class MinecraftClientMixin {
 
         if (this.itemUseCooldown <= 0
                 || this.player == null
-                || this.world == null
                 || !this.options.useKey.isPressed()) {
             this.smoothview$pendingState = false;
             return;
         }
 
-        if (this.player.isUsingItem() || !this.player.getMainHandStack().isOf(Items.GLOWSTONE)) {
+        if (this.player.isUsingItem() || !this.player.getMainHandStack().isOf(Items.WIND_CHARGE)) {
             return;
         }
 
-        if (this.crosshairTarget instanceof BlockHitResult blockHit
-                && blockHit.getType() == HitResult.Type.BLOCK) {
-            BlockState state = this.world.getBlockState(blockHit.getBlockPos());
-            if (state.isOf(Blocks.RESPAWN_ANCHOR) && state.get(RespawnAnchorBlock.CHARGES) < 4) {
-                this.itemUseCooldown = 0;
-                this.smoothview$pendingState = false;
-            }
-        }
+        this.itemUseCooldown = 0;
+        this.smoothview$pendingState = false;
     }
 }
